@@ -1,0 +1,17 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.shadowedblue.pettingcompat.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "PetEggHelperMixin",
+    "PetHelperMixin",
+    "PetTamingEventsMixin"
+  ],
+  "client": [
+    "PettingClientEventsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

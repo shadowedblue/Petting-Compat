@@ -36,6 +36,8 @@ public abstract class KeyMappingLookupMixin {
     @Unique
     private static MethodHandle pettingcompat$isOwner;
     @Unique
+    private static MethodHandle pettingcompat$inventoryEnabled;
+    @Unique
     private static boolean pettingcompat$resolved;
 
     @Inject(method = "getAll(Lcom/mojang/blaze3d/platform/InputConstants$Key;Z)Ljava/util/List;", at = @At("RETURN"), cancellable = true, require = 0)
@@ -48,7 +50,7 @@ public abstract class KeyMappingLookupMixin {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        if (mc.hitResult instanceof EntityHitResult hit && pettingcompat$isOwnPet(hit.getEntity(), mc.player)) {
+        if (pettingcompat$petInventoryWouldOpen(mc)) {
             return;
         }
         List<KeyMapping> plain = new ArrayList<>();
@@ -63,37 +65,57 @@ public abstract class KeyMappingLookupMixin {
         }
     }
 
-    // Same test Petting applies before opening the pet inventory.
+    // Mirrors Petting's own target choice: the entity under the crosshair (parts resolved
+    // to their mob), otherwise the pet the player is riding.
     @Unique
-    private static boolean pettingcompat$isOwnPet(Entity target, Player player) {
-        if (player == null) {
+    private static boolean pettingcompat$petInventoryWouldOpen(Minecraft mc) {
+        Player player = mc.player;
+        if (player == null || mc.level == null || mc.screen != null || !pettingcompat$resolve()) {
             return false;
         }
-        if (target instanceof PartEntity<?> part) {
-            target = part.getParent();
-        }
-        if (!(target instanceof LivingEntity living)) {
+        try {
+            if (!(boolean) pettingcompat$inventoryEnabled.invokeExact()) {
+                return false;
+            }
+            Entity looked = mc.crosshairPickEntity;
+            if (looked == null && mc.hitResult instanceof EntityHitResult hit) {
+                looked = hit.getEntity();
+            }
+            if (looked instanceof PartEntity<?> part) {
+                looked = part.getParent();
+            }
+            if (pettingcompat$isOwnPet(looked, player)) {
+                return true;
+            }
+            return pettingcompat$isOwnPet(player.getVehicle(), player);
+        } catch (Throwable t) {
+            // Never trap sneak-clicks because Petting changed underneath us.
             return false;
         }
+    }
+
+    @Unique
+    private static boolean pettingcompat$isOwnPet(Entity target, Player player) throws Throwable {
+        return target instanceof LivingEntity living && living.isAlive()
+                && (boolean) pettingcompat$isTamed.invokeExact(living)
+                && (boolean) pettingcompat$isOwner.invokeExact(living, player);
+    }
+
+    @Unique
+    private static boolean pettingcompat$resolve() {
         if (!pettingcompat$resolved) {
             pettingcompat$resolved = true;
             try {
-                Class<?> helper = Class.forName("net.yigitguven.petting.util.PetHelper");
                 MethodHandles.Lookup lookup = MethodHandles.publicLookup();
+                Class<?> helper = Class.forName("net.yigitguven.petting.util.PetHelper");
+                Class<?> config = Class.forName("net.yigitguven.petting.config.PettingServerConfig");
                 pettingcompat$isTamed = lookup.findStatic(helper, "isTamed", MethodType.methodType(boolean.class, LivingEntity.class));
                 pettingcompat$isOwner = lookup.findStatic(helper, "isOwner", MethodType.methodType(boolean.class, LivingEntity.class, Player.class));
+                pettingcompat$inventoryEnabled = lookup.findStatic(config, "isPetInventoryEnabled", MethodType.methodType(boolean.class));
             } catch (ReflectiveOperationException | LinkageError e) {
                 pettingcompat$isTamed = null;
-                pettingcompat$isOwner = null;
             }
         }
-        if (pettingcompat$isTamed == null || pettingcompat$isOwner == null) {
-            return true;
-        }
-        try {
-            return (boolean) pettingcompat$isTamed.invokeExact(living) && (boolean) pettingcompat$isOwner.invokeExact(living, player);
-        } catch (Throwable t) {
-            return true;
-        }
+        return pettingcompat$isTamed != null && pettingcompat$isOwner != null && pettingcompat$inventoryEnabled != null;
     }
 }

@@ -28,6 +28,9 @@ Some mobs are built from several hitboxes (NeoForge `PartEntity`). The Iron's Sp
 ### Ignore list
 Some mobs have their own right-click system, for example **Modern Companions**, where you talk to companions. Petting can grab those clicks first. Mobs on the ignore list are left alone by Petting completely: no taming, no pet checks, no keybinds, no click handling. The click goes to the mob's own mod.
 
+### Sneak right-click fix
+Petting binds **Open Pet Inventory** to **Shift + Right Click** by default. While that binding exists, NeoForge never fires the normal *Use* key when you sneak, so you can't sneak-place blocks or shift-click anything. With Petting Compat, Shift + Right Click opens the pet inventory only when you're looking at a mob. Everywhere else it works as a normal sneak right-click.
+
 ## Configuration
 
 `config/pettingcompat-common.toml`

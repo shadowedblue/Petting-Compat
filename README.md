@@ -31,6 +31,9 @@ Some mobs have their own right-click system, for example **Modern Companions**, 
 ### Sneak right-click fix
 Petting binds **Open Pet Inventory** to **Shift + Right Click** by default. While that binding exists, NeoForge never fires the normal *Use* key when you sneak, so you can't sneak-place blocks, shift-click containers, or sneak-interact with mobs (leads, Sophisticated Backpacks capture, ...). With Petting Compat, Shift + Right Click opens the pet inventory only when you're looking at your own tamed pet. Everywhere else it works as a normal sneak right-click.
 
+### Saddles no longer vanish
+Petting only stores a pet's saddle if Petting already keeps data for that pet. A wolf tamed the vanilla way (with bones) and without a collar has none yet, so a saddle placed in its inventory was deleted. Petting Compat creates that data first, so the saddle stays.
+
 ## Configuration
 
 `config/pettingcompat-common.toml`

@@ -10,7 +10,8 @@
   ],
   "client": [
     "KeyMappingLookupMixin",
-    "PettingClientEventsMixin"
+    "PettingClientEventsMixin",
+    "PetInventoryScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 0
